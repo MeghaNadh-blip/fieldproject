@@ -1,0 +1,13 @@
+{
+  "name": "watchhub",
+  "version": "1.0.0",
+  "description": "WatchHub store with MongoDB backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongodb": "^7.1.1"
+  }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WatchHub Orders</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 24px; background: #f3f4f6; color: #111; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 28px; }
+    a { text-decoration: none; color: #0b5ed7; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 12px 14px; border: 1px solid #ddd; text-align: left; }
+    th { background: #131921; color: #fff; }
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    .empty { padding: 24px; background: #fff; border: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Saved Orders</h1>
+      <p>Orders stored in MongoDB for WatchHub.</p>
+    </div>
+    <div><a href="/">Back to store</a></div>
+  </header>
+
+  <div id="content">Loading orders…</div>
+
+  <script>
+    async function loadOrders() {
+      const content = document.getElementById('content');
+      try {
+        const response = await fetch('/api/orders');
+        if (!response.ok) throw new Error('Network response was not ok');
+        const orders = await response.json();
+        if (!orders.length) {
+          content.innerHTML = '<div class="empty">No orders found yet.</div>';
+          return;
+        }
+
+        const rows = orders.map(order => {
+          const items = Array.isArray(order.items) ? order.items.map(i => `${i.name} x${i.quantity}`).join(', ') : '';
+          const date = new Date(order.createdAt).toLocaleString();
+          return `
+            <tr>
+              <td>${order.userEmail || 'Guest'}</td>
+              <td>${items}</td>
+              <td>₹${order.total || 0}</td>
+              <td>${order.paymentMethod || 'n/a'}</td>
+              <td>${order.address ? `${order.address.city}, ${order.address.state}` : 'n/a'}</td>
+              <td>${date}</td>
+            </tr>`;
+        }).join('');
+
+        content.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Delivery</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (error) {
+        content.innerHTML = `<div class="empty">Unable to load orders. ${error.message}</div>`;
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>
+
