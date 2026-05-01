@@ -725,7 +725,10 @@ function validateLogin(){
 
     localStorage.setItem("isLoggedIn","true");
     localStorage.setItem("userEmail", email);
+    loadUserAddress();
     updateUserInfo();
+    updateAddressSummary();
+    updateCart();
 }
 
 
@@ -734,6 +737,7 @@ function logout(){
     localStorage.removeItem("isLoggedIn");
     localStorage.removeItem("userEmail");
     localStorage.removeItem("cart");
+    savedAddress = null;
     location.reload();
 }
 
@@ -748,25 +752,38 @@ function updateUserInfo(){
 // ---------- PRODUCTS ----------
 const defaultProducts = [
     {id:1,name:"Apple Watch Series 9",price:33900,category:"Smart",rating:4.7,reviews:5642,description:"Advanced health monitoring with GPS and cellular.",image:"image.png"},
-    {id:2,name:"Rolex Submariner",price:850000,category:"Luxury",rating:4.9,reviews:1125,description:"Iconic dive watch with premium Swiss craftsmanship.",image:"https://akm-img-a-in.tosshub.com/businesstoday/images/story/202411/6724b9f4bc902-rolex-deepsea-262018744-16x9.jpg?size=948:533"},
-    {id:3,name:"Casio Digital Classic",price:2999,category:"Digital",rating:4.4,reviews:8931,description:"Retro digital watch with alarm, stopwatch, and LED backlight.",image:"https://m.media-amazon.com/images/I/61wzQ5j0GUL._SX522_.jpg"},
-    {id:4,name:"Titan Neo Analog",price:6499,category:"Analog",rating:4.3,reviews:2240,description:"Elegant analog dial with stainless steel strap.",image:"https://m.media-amazon.com/images/I/51XESDZ6wGL._SX522_.jpg"},
-    {id:5,name:"Samsung Galaxy Watch 6",price:27999,category:"Smart",rating:4.6,reviews:3980,description:"Complete wellness tracker with AMOLED display.",image:"image1.png"},
-    {id:6,name:"Fossil Gen 6",price:15999,category:"Smart",rating:4.2,reviews:1098,description:"Powered by Wear OS with premium design.",image:"image2.png"},
-    {id:7,name:"Garmin Forerunner 265",price:34999,category:"Smart",rating:4.8,reviews:2331,description:"GPS running watch with advanced performance metrics.",image:"image3.png"},
-    {id:10,name:"Amazfit Bip U Pro",price:5499,category:"Digital",rating:4.2,reviews:4112,description:"Lightweight fitness band with excellent battery life.",image:"image6.png"},
-    {id:11,name:"Diesel Mega Chief",price:12999,category:"Analog",rating:4.0,reviews:920,description:"Bold analog watch with chronograph features.",image:"image5.png"},
-    {id:12,name:"Michael Kors Bradshaw",price:18999,category:"Analog",rating:4.5,reviews:1478,description:"Designer watch with polished gold-tone finish.",image:"image7.png"},
-    {id:8,name:"TAG Heuer Carrera",price:185000,category:"Luxury",rating:4.9,reviews:605,description:"Luxury chronograph with iconic Carrera styling.",image:"image4.png"},
-    {id:9,name:"Noise ColorFit Pro 4",price:4999,category:"Smart",rating:4.1,reviews:7830,description:"Affordable smartwatch with bluetooth calling.",image:"image8.png"}
+    {id:2,name:"Rolex Submariner",price:850000,category:"Luxury",rating:4.9,reviews:1125,description:"Iconic dive watch with premium Swiss craftsmanship.",image:"image1.png"},
+    {id:3,name:"Casio Digital Classic",price:2999,category:"Digital",rating:4.4,reviews:8931,description:"Retro digital watch with alarm, stopwatch, and LED backlight.",image:"image2.png"},
+    {id:4,name:"Titan Neo Analog",price:6499,category:"Analog",rating:4.3,reviews:2240,description:"Elegant analog dial with stainless steel strap.",image:"image3.png"},
+    {id:5,name:"Samsung Galaxy Watch 6",price:27999,category:"Smart",rating:4.6,reviews:3980,description:"Complete wellness tracker with AMOLED display.",image:"image4.png"},
+    {id:6,name:"Fossil Gen 6",price:15999,category:"Smart",rating:4.2,reviews:1098,description:"Powered by Wear OS with premium design.",image:"image5.png"},
+    {id:7,name:"Garmin Forerunner 265",price:34999,category:"Smart",rating:4.8,reviews:2331,description:"GPS running watch with advanced performance metrics.",image:"image6.png"},
+    {id:8,name:"TAG Heuer Carrera",price:185000,category:"Luxury",rating:4.9,reviews:605,description:"Luxury chronograph with iconic Carrera styling.",image:"image7.png"},
+    {id:9,name:"Noise ColorFit Pro 4",price:4999,category:"Smart",rating:4.1,reviews:7830,description:"Affordable smartwatch with bluetooth calling.",image:"image8.png"},
+    {id:10,name:"Amazfit Bip U Pro",price:5499,category:"Digital",rating:4.2,reviews:4112,description:"Lightweight fitness band with excellent battery life.",image:"image.png"},
+    {id:11,name:"Diesel Mega Chief",price:12999,category:"Analog",rating:4.0,reviews:920,description:"Bold analog watch with chronograph features.",image:"image1.png"},
+    {id:12,name:"Michael Kors Bradshaw",price:18999,category:"Analog",rating:4.5,reviews:1478,description:"Designer watch with polished gold-tone finish.",image:"image2.png"}
 ];
 let products = [];
 let currentProducts = products.slice();
 let cart = JSON.parse(localStorage.getItem("cart"))||[];
 const savedWishlist = JSON.parse(localStorage.getItem("wishlist"))||[];
 let wishlist = new Set(savedWishlist.map(item => typeof item === 'object' && item !== null ? item.id : item));
-let savedAddress = JSON.parse(localStorage.getItem("address"))||null;
+let savedAddress = null;
 let paymentMethod = localStorage.getItem("paymentMethod")||"card";
+
+function getCurrentUserEmail(){
+    return localStorage.getItem("userEmail") || "guest";
+}
+
+function getAddressKey(){
+    return `address_${getCurrentUserEmail()}`;
+}
+
+function loadUserAddress(){
+    const addressJson = localStorage.getItem(getAddressKey());
+    savedAddress = addressJson ? JSON.parse(addressJson) : null;
+}
 
 async function fetchProducts() {
     try {
@@ -981,7 +998,7 @@ function saveAddress(){
     }
 
     savedAddress={name,street,city,state,pincode,phone};
-    localStorage.setItem("address",JSON.stringify(savedAddress));
+    localStorage.setItem(getAddressKey(),JSON.stringify(savedAddress));
     document.getElementById("addressForm").classList.add("hidden");
     updateAddressSummary();
     alert("Address saved successfully.");
@@ -1063,6 +1080,7 @@ if(localStorage.getItem("isLoggedIn")==="true"){
 }
 
 // ---------- INITIAL LOAD ----------
+loadUserAddress();
 fetchProducts().finally(()=>{
     savePaymentMethod(paymentMethod);
     updateAddressSummary();
